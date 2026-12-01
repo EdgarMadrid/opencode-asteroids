@@ -29,6 +29,11 @@ Luego visita `http://localhost:3000`.
 | `←` `→`   | Rotar nave |
 | `↑`       | Propulsar  |
 | `Espacio` | Disparar   |
+| `S`       | Cambiar skin de la nave |
+
+## Skins
+
+Cinco skins de nave, todas disponibles desde el inicio: Clásica, Fósforo, Cian, Delta y Dorada. Cada una tiene color, llama, escudo y silueta propios. Pulsa `S` para pasar a la siguiente; el nombre aparece brevemente en pantalla. La skin elegida se mantiene al reiniciar tras GAME OVER.
 
 ## Puntuación
 

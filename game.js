@@ -127,6 +127,36 @@ class Asteroid {
 }
 
 // ── Ship ──────────────────────────────────────────────────────────────────────
+// Skins de la nave: color, color de llama, color de escudo, silueta y cabina opcional [x, y, r]
+const SKINS = [
+  { name: 'Clásica', color: '#fff',    thrust: 'rgba(255, 130, 0, 0.85)',   shield: '#88ccff',
+    shape: [[20, 0], [-12, -9], [-7, 0], [-12, 9]], cockpit: null },
+  { name: 'Fósforo', color: '#39ff14', thrust: 'rgba(200, 255, 0, 0.85)',   shield: '#39ff14',
+    shape: [[20, 0], [-12, -9], [-7, 0], [-12, 9]], cockpit: null },
+  { name: 'Cian',    color: '#00e5ff', thrust: 'rgba(255, 0, 200, 0.85)',   shield: '#00e5ff',
+    shape: [[20, 0], [-12, -9], [-7, 0], [-12, 9]], cockpit: null },
+  { name: 'Delta',   color: '#ff3b3b', thrust: 'rgba(255, 200, 0, 0.85)',   shield: '#ff8080',
+    shape: [[22, 0], [-14, -13], [-6, 0], [-14, 13]], cockpit: null },
+  { name: 'Dorada',  color: '#ffd166', thrust: 'rgba(255, 255, 255, 0.85)', shield: '#ffd166',
+    shape: [[20, 0], [-10, -11], [-6, 0], [-10, 11]], cockpit: [2, 0, 3.5] },
+];
+
+// Dibuja la silueta de una skin en coordenadas locales (el contexto ya está transformado)
+function drawSkinShape(skin) {
+  const pts = skin.shape;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.stroke();
+  if (skin.cockpit) {
+    const [cx, cy, cr] = skin.cockpit;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 class Ship {
   constructor() {
     this.boostTimer  = 0;
@@ -188,7 +218,7 @@ class Ship {
   drawShield() {
     if (this.dead || this.shieldTimer <= 0) return;
     ctx.save();
-    ctx.strokeStyle = '#88ccff';
+    ctx.strokeStyle = SKINS[skinIndex].shield;
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius + 10, 0, Math.PI * 2);
@@ -204,18 +234,13 @@ class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = '#fff';
+    const skin = SKINS[skinIndex];
+    ctx.strokeStyle = skin.color;
     ctx.lineWidth   = 1.5;
     ctx.lineJoin    = 'round';
 
-    // Silueta clásica: triángulo con muesca trasera
-    ctx.beginPath();
-    ctx.moveTo( 20,  0);   // nariz
-    ctx.lineTo(-12, -9);   // ala izquierda
-    ctx.lineTo( -7,  0);   // muesca trasera
-    ctx.lineTo(-12,  9);   // ala derecha
-    ctx.closePath();
-    ctx.stroke();
+    // Silueta de la skin activa
+    drawSkinShape(skin);
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
@@ -223,7 +248,7 @@ class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8,  4);
-      ctx.strokeStyle = 'rgba(255, 130, 0, 0.85)';
+      ctx.strokeStyle = skin.thrust;
       ctx.stroke();
     }
 
@@ -300,6 +325,13 @@ let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
 let starTimer;  // segundos de juego hasta la próxima estrella fugaz
+let skinIndex = 0;      // skin activa de la nave, persiste entre partidas
+let skinNameTimer = 0;  // segundos restantes mostrando el nombre de la skin
+
+function cycleSkin() {
+  skinIndex = (skinIndex + 1) % SKINS.length;
+  skinNameTimer = 2;
+}
 
 // ── Estrellas fugaces ─────────────────────────────────────────────────────────
 const STAR_INTERVAL   = 30;    // segundos de juego entre estrellas fugaces, en todos los niveles
@@ -414,6 +446,9 @@ function killShip() {
 
 // ── Update ────────────────────────────────────────────────────────────────────
 function update(dt) {
+  if (skinNameTimer > 0) skinNameTimer -= dt;
+  if (pressed('KeyS')) cycleSkin();
+
   if (state === 'gameover') {
     if (pressed('Space')) initGame();
     particles.forEach(p => p.update(dt));
@@ -503,19 +538,15 @@ function update(dt) {
 
 // ── Draw ──────────────────────────────────────────────────────────────────────
 function drawLifeIcon(x, y) {
+  const LIFE_SCALE = 0.45;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-Math.PI / 2);
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth   = 1.2;
+  ctx.scale(LIFE_SCALE, LIFE_SCALE);
+  ctx.strokeStyle = SKINS[skinIndex].color;
+  ctx.lineWidth   = 1.2 / LIFE_SCALE;
   ctx.lineJoin    = 'round';
-  ctx.beginPath();
-  ctx.moveTo( 9,  0);
-  ctx.lineTo(-6, -5);
-  ctx.lineTo(-3,  0);
-  ctx.lineTo(-6,  5);
-  ctx.closePath();
-  ctx.stroke();
+  drawSkinShape(SKINS[skinIndex]);
   ctx.restore();
 }
 
@@ -558,6 +589,13 @@ function draw() {
   ship.drawShield();
 
   drawHUD();
+
+  if (skinNameTimer > 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = SKINS[skinIndex].color;
+    ctx.font = '13px monospace';
+    ctx.fillText(`SKIN ${SKINS[skinIndex].name}`, W / 2, 50);
+  }
 
   if (state === 'gameover')
     drawOverlay('GAME OVER', `PUNTAJE: ${score}   —   ESPACIO PARA REINICIAR`);
