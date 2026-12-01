@@ -44,3 +44,4 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Power-up de velocidad: al destruir un asteroide puede soltar un cuadrado (40 % por asteroide en todos los niveles). Recogerlo duplica la velocidad de la nave durante 5 s; recoger otro reinicia el tiempo y morir lo cancela. El HUD muestra el tiempo restante.
+- Estrellas fugaces: aparece una cada 30 segundos de juego, en todos los niveles. Es pequeña, más rápida que un asteroide normal (1.1x en el nivel 1, sube hasta 2x en el nivel 15) y lleva el nombre de un asteroide real encima, con color fijo por nombre. Al destruirla da una recompensa al azar: vida extra (máximo 5), +500 puntos, velocidad de nave (5 s), escudo (5 s) o balas rápidas (5 s). El escudo se muestra como un círculo alrededor de la nave y se rompe al primer choque con un asteroide, que se destruye sin puntos.
