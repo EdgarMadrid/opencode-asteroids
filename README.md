@@ -43,3 +43,4 @@ Luego visita `http://localhost:3000`.
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
+- Power-up de velocidad: al destruir un asteroide puede soltar un cuadrado (40 % por asteroide en todos los niveles). Recogerlo duplica la velocidad de la nave durante 5 s; recoger otro reinicia el tiempo y morir lo cancela. El HUD muestra el tiempo restante.
