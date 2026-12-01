@@ -132,6 +132,7 @@ class Ship {
     this.boostTimer  = 0;
     this.shieldTimer = 0;
     this.rapidTimer  = 0;
+    this.tripleTimer = 0;
     this.reset();
   }
 
@@ -155,6 +156,7 @@ class Ship {
     if (this.boostTimer    > 0) this.boostTimer    -= dt;
     if (this.shieldTimer   > 0) this.shieldTimer   -= dt;
     if (this.rapidTimer    > 0) this.rapidTimer    -= dt;
+    if (this.tripleTimer   > 0) this.tripleTimer   -= dt;
 
     const ROT   = 3.5;   // rad/s
     const THRUST = 260;  // px/s²
@@ -180,9 +182,13 @@ class Ship {
     if (this.shootCooldown > 0 || this.dead) return [];
     this.shootCooldown = this.rapidTimer > 0 ? 0.1 : 0.2;
     const NOSE = 21;
-    const ox = this.x + Math.cos(this.angle) * NOSE;
-    const oy = this.y + Math.sin(this.angle) * NOSE;
-    return [new Bullet(ox, oy, this.angle)];
+    const count = this.tripleTimer > 0 ? 3 : 1;
+    const shots = [];
+    for (let i = 0; i < count; i++) {
+      const d = NOSE + i * TRIPLE_SPACING;
+      shots.push(new Bullet(this.x + Math.cos(this.angle) * d, this.y + Math.sin(this.angle) * d, this.angle));
+    }
+    return shots;
   }
 
   drawShield() {
@@ -268,11 +274,14 @@ const SPEED_BOOST    = 2;    // multiplicador de empuje
 const BOOST_DURATION = 5;    // segundos
 const POWERUP_CHANCE = 0.4;  // probabilidad por asteroide destruido, fija en todos los niveles
 const POWERUP_TTL    = 8;    // segundos antes de desaparecer
+const TRIPLE_DURATION = 5;   // segundos
+const TRIPLE_SPACING  = 12;  // px entre balas del triple disparo
 
 class PowerUp {
-  constructor(x, y) {
+  constructor(x, y, kind = 'speed') {
     this.x      = x;
     this.y      = y;
+    this.kind   = kind;
     this.radius = 10;
     this.ttl    = POWERUP_TTL;
     this.dead   = false;
@@ -287,7 +296,7 @@ class PowerUp {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = '#0ff';
+    ctx.strokeStyle = this.kind === 'triple' ? '#f0f' : '#0ff';
     ctx.lineWidth   = 1.5;
     ctx.strokeRect(-6, -6, 12, 12);
     ctx.restore();
@@ -403,6 +412,7 @@ function killShip() {
   ship.boostTimer  = 0;
   ship.shieldTimer = 0;
   ship.rapidTimer  = 0;
+  ship.tripleTimer = 0;
   lives--;
   if (lives <= 0) {
     state = 'gameover';
@@ -463,7 +473,7 @@ function update(dt) {
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
         if (a.name) starReward();
-        if (rand(0, 1) < POWERUP_CHANCE) powerups.push(new PowerUp(a.x, a.y));
+        if (rand(0, 1) < POWERUP_CHANCE) powerups.push(new PowerUp(a.x, a.y, rand(0, 1) < 0.5 ? 'triple' : 'speed'));
       }
     }
   }
@@ -492,7 +502,8 @@ function update(dt) {
   for (const p of powerups) {
     if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
       p.dead = true;
-      ship.boostTimer = BOOST_DURATION;
+      if (p.kind === 'triple') ship.tripleTimer = TRIPLE_DURATION;
+      else ship.boostTimer = BOOST_DURATION;
     }
   }
   powerups = powerups.filter(p => !p.dead);
@@ -525,8 +536,13 @@ function drawHUD() {
 
   ctx.textAlign = 'left';
   ctx.fillText(`SCORE  ${score}`, 14, 26);
-  if (ship.boostTimer > 0)
-    ctx.fillText(`VELOCIDAD ${ship.boostTimer.toFixed(1)}`, 14, 46);
+  let hudY = 46;
+  if (ship.boostTimer > 0) {
+    ctx.fillText(`VELOCIDAD ${ship.boostTimer.toFixed(1)}`, 14, hudY);
+    hudY += 20;
+  }
+  if (ship.tripleTimer > 0)
+    ctx.fillText(`TRIPLE ${ship.tripleTimer.toFixed(1)}`, 14, hudY);
 
   ctx.textAlign = 'center';
   ctx.fillText(`NIVEL ${level}`, W / 2, 26);
